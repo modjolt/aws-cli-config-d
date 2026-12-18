@@ -34,7 +34,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { runner: macos-26, zip: aws-cli-config-d-macos-arm64.zip }
           - { runner: macos-15-intel, zip: aws-cli-config-d-macos-x86_64.zip }
     runs-on: ${{ matrix.runner }}
     steps:

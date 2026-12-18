@@ -10,7 +10,7 @@ unzip aws-cli-config-d-linux-x86_64.zip
 
 Or in place of AWS's install: `sudo ./aws/install --update`. To go back, install AWS's official package again.
 
-Files: Linux x86_64 and aarch64 (built in Amazon Linux 2023, runs there and on newer distributions), macOS Apple silicon and Intel. On a Mac, a zip downloaded in a browser needs `xattr -dr com.apple.quarantine aws` after unzipping.
+Files: Linux x86_64 and aarch64 (built in Amazon Linux 2023, runs there and on newer distributions), macOS Intel (on Apple silicon it runs through Rosetta 2). On a Mac, a zip downloaded in a browser needs `xattr -dr com.apple.quarantine aws` after unzipping.
 
 Built from AWS's source at 2.44.3 and [the patch in this repository](https://github.com/modjolt/aws-cli-config-d/blob/main/config-d/patch.diff) by [a public workflow](https://github.com/modjolt/aws-cli-config-d/blob/main/.github/workflows/release.yml) with AWS's own `portable-exe` source build. Each zip was installed with its own `aws/install` and the mod's checks were run on the installed command: in Amazon Linux 2023, Ubuntu 22.04 and 24.04 (x86_64 and ARM64), and macOS. `gh attestation verify <file> --repo modjolt/aws-cli-config-d` shows where a file was built.
 
