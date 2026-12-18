@@ -9,7 +9,7 @@
 
 Keep your AWS profiles in separate files: one per organization, team or client in `~/.aws/config.d/`, and the AWS CLI reads them all as if they were in `~/.aws/config`. Add a client by dropping in a file, remove one by deleting it, and hand a teammate or a container just the file they need. For the [AWS CLI](https://github.com/aws/aws-cli) **2.44.3**.
 
-[Asked for since March 2022](https://github.com/aws/aws-cli/issues/9036) (277 thumbs-up). People in the thread manage hundreds or thousands of accounts across several companies and edit one long config file with scripts.
+[Asked for since March 2022](https://github.com/aws/aws-cli/issues/9036) (277 thumbs-up). People in the thread juggle a few thousand accounts or three companies' setups in one long file, and edit it with sed.
 
 **Asked for in** [aws-cli #9036](https://github.com/aws/aws-cli/issues/9036).
 
