@@ -11,6 +11,15 @@ Keep your AWS profiles in separate files: one per organization, team or client i
 
 [Asked for since March 2022](https://github.com/aws/aws-cli/issues/9036) (277 thumbs-up). People in the thread juggle a few thousand accounts or three companies' setups in one long file, and edit it with sed.
 
+**Get it.** On Linux x64, installed next to the AWS CLI you have:
+
+```bash
+curl -fsSLO https://github.com/modjolt/aws-cli-config-d/releases/download/v1/aws-cli-config-d-linux-x86_64.zip
+unzip -q aws-cli-config-d-linux-x86_64.zip && ./aws/install -i ~/.local/aws-cli-config-d -b ~/.local/bin
+```
+
+Then `~/.local/bin/aws --version` says `aws-cli/2.44.3`. [All downloads](https://github.com/modjolt/aws-cli-config-d/releases/latest): Linux (x86_64 and aarch64) and macOS (Intel; on Apple silicon it runs through Rosetta 2).
+
 **Asked for in** [aws-cli #9036](https://github.com/aws/aws-cli/issues/9036).
 
 ## Install
