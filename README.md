@@ -20,7 +20,7 @@ unzip -q aws-cli-config-d-linux-x86_64.zip && ./aws/install -i ~/.local/aws-cli-
 
 Then `~/.local/bin/aws --version` says `aws-cli/2.44.3`. [All downloads](https://github.com/modjolt/aws-cli-config-d/releases/latest): Linux (x86_64 and aarch64) and macOS (Intel; on Apple silicon it runs through Rosetta 2).
 
-**Asked for in** [aws-cli #9036](https://github.com/aws/aws-cli/issues/9036).
+**Asked for in** [aws-cli #9036](https://github.com/aws/aws-cli/issues/9036) ([our answer](https://github.com/aws/aws-cli/issues/9036#issuecomment-7837781229)).
 
 ## Install
 
