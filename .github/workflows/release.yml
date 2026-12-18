@@ -1,0 +1,86 @@
+# Builds the standalone AWS CLI 2.44.3 with this mod from AWS's source and the patch in this repository (AWS's own
+# portable-exe build), packs it like AWS's official zip, installs each zip with its own aws/install and runs the
+# mod's checks on the installed command, and only then makes the release.
+# Linux builds run in Amazon Linux 2023, so they also run there and on newer distributions.
+# Started by a tag, or by hand to build and try without a release.
+name: release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, zip: aws-cli-config-d-linux-x86_64.zip }
+          - { runner: ubuntu-24.04-arm, zip: aws-cli-config-d-linux-aarch64.zip }
+    runs-on: ${{ matrix.runner }}
+    container: public.ecr.aws/amazonlinux/amazonlinux:2023
+    steps:
+      - run: dnf install -y -q git tar gzip zip unzip make findutils which python3 python3-pip
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: build/build.sh ${{ matrix.zip }}
+      - name: Install from the zip and run the mod's checks (Amazon Linux 2023)
+        run: build/try.sh dist/${{ matrix.zip }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: '${{ matrix.zip }}', path: 'dist/${{ matrix.zip }}' }
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-15, zip: aws-cli-config-d-macos-arm64.zip }
+          - { runner: macos-15-intel, zip: aws-cli-config-d-macos-x86_64.zip }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # the version aws/aws-cli pins
+        with: { python-version: '3.13' }
+      - run: build/build.sh ${{ matrix.zip }}
+        env: { PYTHON: python3 }
+      - name: Install from the zip and run the mod's checks
+        run: build/try.sh dist/${{ matrix.zip }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: '${{ matrix.zip }}', path: 'dist/${{ matrix.zip }}' }
+  try-linux:
+    needs: linux
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-22.04, zip: aws-cli-config-d-linux-x86_64.zip }
+          - { runner: ubuntu-24.04, zip: aws-cli-config-d-linux-x86_64.zip }
+          - { runner: ubuntu-24.04-arm, zip: aws-cli-config-d-linux-aarch64.zip }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: '${{ matrix.zip }}', path: dist }
+      - run: build/try.sh dist/${{ matrix.zip }}
+  release:
+    if: github.ref_type == 'tag'
+    needs: [macos, try-linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { path: dist, merge-multiple: true }
+      - run: cd dist && sha256sum *.zip | tee SHA256SUMS.txt
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with: { subject-path: 'dist/*.zip' }
+      - run: gh release create "$TAG" dist/* --verify-tag --title "AWS CLI 2.44.3 with a ~/.aws/config.d/ folder" --notes-file build/release-notes.md
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
