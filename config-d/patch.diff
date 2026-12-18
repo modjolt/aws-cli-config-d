@@ -1,0 +1,193 @@
+diff --git a/awscli/botocore/configloader.py b/awscli/botocore/configloader.py
+index e7bbf68d78d44a9ea89b9019124eb4c917d7008b..69b6245c3020b6b44661e52330a536f9517113e4 100644
+--- a/awscli/botocore/configloader.py
++++ b/awscli/botocore/configloader.py
+@@ -98,12 +98,68 @@ def load_config(config_filename):
+     This will parse an INI config file and map top level profiles
+     into a top level "profile" key.
+ 
++    Files in the folder named like the config file plus ``.d`` (for
++    ``~/.aws/config`` that is ``~/.aws/config.d/``) are read as part of
++    the config, in name order. A profile or section in the config file
++    wins over one in the folder, and within the folder the first file
++    by name wins. Hidden files, names ending in ``~`` and subfolders are
++    skipped.
++
+     If you want to parse an INI file and map all section names to
+     top level keys, use ``raw_config_parse`` instead.
+ 
+     """
+-    parsed = raw_config_parse(config_filename)
+-    return build_profile_map(parsed)
++    extra_files = config_dir_files(config_filename)
++    if not extra_files:
++        parsed = raw_config_parse(config_filename)
++        return build_profile_map(parsed)
++    loaded = []
++    for filename in [config_filename] + extra_files:
++        try:
++            loaded.append(build_profile_map(raw_config_parse(filename)))
++        except botocore.exceptions.ConfigNotFound:
++            continue
++    if not loaded:
++        raise botocore.exceptions.ConfigNotFound(
++            path=_unicode_path(config_filename)
++        )
++    # profiles, sso-session and services sections are merged by name
++    named = {
++        key: _merge_list_of_dicts([c.pop(key) for c in loaded])
++        for key in ('profiles', 'sso_sessions', 'services')
++    }
++    merged = _merge_list_of_dicts(loaded)
++    merged.update(named)
++    return merged
++
++
++def config_dir_files(config_filename):
++    """The files of the config folder that goes with a config file.
++
++    For ``~/.aws/config`` the folder is ``~/.aws/config.d/``. Returns the
++    full paths of its regular files in name order, without hidden files
++    and names ending in ``~``. Returns an empty list when there is no
++    such folder.
++    """
++    if config_filename is None:
++        return []
++    path = os.path.expanduser(os.path.expandvars(config_filename))
++    as_bytes = isinstance(path, bytes)
++    folder = path + (b'.d' if as_bytes else '.d')
++    if not os.path.isdir(folder):
++        return []
++    try:
++        names = sorted(os.listdir(folder))
++    except OSError:
++        return []
++    hidden, backup = (b'.', b'~') if as_bytes else ('.', '~')
++    return [
++        os.path.join(folder, name)
++        for name in names
++        if not name.startswith(hidden)
++        and not name.endswith(backup)
++        and os.path.isfile(os.path.join(folder, name))
++    ]
+ 
+ 
+ def raw_config_parse(config_filename, parse_subsections=True):
+diff --git a/awscli/topics/config-vars.rst b/awscli/topics/config-vars.rst
+index 1a142862e1e7b513f2f8d64e3458f7512a8ce042..0735de25f3a2cb65f819b5c3c6812554bbdd4ec0 100644
+--- a/awscli/topics/config-vars.rst
++++ b/awscli/topics/config-vars.rst
+@@ -55,6 +55,24 @@ indentation::
+       max_queue_size=1000
+ 
+ 
++The config.d Folder
++-------------------
++
++Profiles and other sections can also live in separate files in the folder
++``~/.aws/config.d/``, for example one file per organization or team::
++
++    ~/.aws/config.d/acme
++    ~/.aws/config.d/initech
++
++The AWS CLI reads every file in that folder, in name order, as part of the
++config file. When the same profile or section is in more than one place,
++``~/.aws/config`` wins, and within the folder the first file by name wins;
++sections are not combined. Hidden files, names ending in ``~`` and subfolders
++are skipped. If ``AWS_CONFIG_FILE`` points to another file, the folder is that
++file's name plus ``.d``. ``aws configure set`` still writes to the config file
++itself.
++
++
+ General Options
+ ===============
+ 
+diff --git a/tests/unit/botocore/test_configloader.py b/tests/unit/botocore/test_configloader.py
+index 0238592da7fbdf347f34508137220325b2f7608c..301968b1a43152d26ccdba3a29fff89840a06a0d 100644
+--- a/tests/unit/botocore/test_configloader.py
++++ b/tests/unit/botocore/test_configloader.py
+@@ -208,5 +208,84 @@ class TestConfigLoader(BaseEnvVar):
+         )
+ 
+ 
++class TestConfigDirectory(unittest.TestCase):
++    def setUp(self):
++        self.tempdir = tempfile.mkdtemp()
++        self.config = os.path.join(self.tempdir, 'config')
++        self.folder = self.config + '.d'
++
++    def tearDown(self):
++        shutil.rmtree(self.tempdir)
++
++    def write(self, filename, contents):
++        os.makedirs(os.path.dirname(filename), exist_ok=True)
++        with open(filename, 'w') as f:
++            f.write(contents)
++
++    def test_profiles_and_sections_from_the_folder(self):
++        self.write(self.config, '[profile main]\nregion = us-east-1\n')
++        self.write(
++            os.path.join(self.folder, 'acme'),
++            '[profile acme]\nsso_session = acme\n'
++            '[sso-session acme]\nsso_region = eu-west-2\n',
++        )
++        loaded = load_config(self.config)
++        self.assertEqual(loaded['profiles']['main']['region'], 'us-east-1')
++        self.assertEqual(loaded['profiles']['acme']['sso_session'], 'acme')
++        self.assertEqual(loaded['sso_sessions']['acme']['sso_region'], 'eu-west-2')
++
++    def test_sso_sessions_and_services_are_merged_by_name(self):
++        self.write(
++            self.config,
++            '[sso-session main]\nsso_region = us-east-1\n'
++            '[services main]\ns3 =\n  endpoint_url = https://main/\n',
++        )
++        self.write(
++            os.path.join(self.folder, 'acme'),
++            '[sso-session acme]\nsso_region = eu-west-2\n'
++            '[sso-session main]\nsso_region = loses\n'
++            '[services acme]\ns3 =\n  endpoint_url = https://acme/\n',
++        )
++        loaded = load_config(self.config)
++        self.assertEqual(loaded['sso_sessions']['main']['sso_region'], 'us-east-1')
++        self.assertEqual(loaded['sso_sessions']['acme']['sso_region'], 'eu-west-2')
++        self.assertEqual(
++            loaded['services']['acme']['s3']['endpoint_url'], 'https://acme/'
++        )
++        self.assertIn('main', loaded['services'])
++
++    def test_config_file_wins_then_first_file_by_name(self):
++        self.write(self.config, '[profile both]\nregion = from-config\n')
++        self.write(
++            os.path.join(self.folder, '10-a'),
++            '[profile both]\nregion = from-a\n[profile dup]\nregion = a\n',
++        )
++        self.write(os.path.join(self.folder, '20-b'), '[profile dup]\nregion = b\n')
++        loaded = load_config(self.config)
++        self.assertEqual(loaded['profiles']['both']['region'], 'from-config')
++        self.assertEqual(loaded['profiles']['dup']['region'], 'a')
++
++    def test_skips_hidden_backup_files_and_subfolders(self):
++        self.write(self.config, '[default]\nregion = us-east-1\n')
++        self.write(os.path.join(self.folder, '.hidden'), '[profile hidden]\n')
++        self.write(os.path.join(self.folder, 'old~'), '[profile old]\n')
++        self.write(os.path.join(self.folder, 'sub', 'x'), '[profile nested]\n')
++        loaded = load_config(self.config)
++        self.assertEqual(sorted(loaded['profiles']), ['default'])
++
++    def test_folder_without_config_file(self):
++        self.write(os.path.join(self.folder, 'team'), '[profile team]\nregion = x\n')
++        self.assertEqual(load_config(self.config)['profiles']['team']['region'], 'x')
++
++    def test_no_config_file_and_no_folder_still_raises(self):
++        with self.assertRaises(botocore.exceptions.ConfigNotFound):
++            load_config(self.config)
++
++    def test_a_file_named_like_the_folder_is_ignored(self):
++        self.write(self.config, '[default]\nregion = us-east-1\n')
++        self.write(self.folder, '[profile not-a-folder]\n')
++        self.assertEqual(sorted(load_config(self.config)['profiles']), ['default'])
++
++
+ if __name__ == "__main__":
+     unittest.main()

@@ -1,0 +1,1 @@
+Read profiles and settings from every file in ~/.aws/config.d/ (next to the config file, so AWS_CONFIG_FILE works too), in name order, as if they were in ~/.aws/config; ~/.aws/config wins when the same profile is in both

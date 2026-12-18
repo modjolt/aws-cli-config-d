@@ -1,0 +1,105 @@
+{
+  "apexMod": 2,
+  "minEngine": "0.1.0",
+  "madeWith": "0.4.0-rc.6",
+  "id": "config-d",
+  "title": "Read profiles and settings from every file in ~/.aws/config.d/ (next to the…",
+  "author": "Amit Spitzer",
+  "app": "aws/aws-cli",
+  "upstream": "https://github.com/aws/aws-cli",
+  "base": {
+    "ref": "2.44.3",
+    "sha": "169cf6f336aeafda9408003d49c60b9675fe71ed"
+  },
+  "requires": [],
+  "checks": [
+    {
+      "name": "config-d",
+      "run": "python3 \"$MODJOLT_CHECKS/configd.py\" configd"
+    },
+    {
+      "name": "unchanged-without-folder",
+      "run": "python3 \"$MODJOLT_CHECKS/configd.py\" stock"
+    }
+  ],
+  "files": [
+    "awscli/botocore/configloader.py",
+    "awscli/topics/config-vars.rst",
+    "tests/unit/botocore/test_configloader.py"
+  ],
+  "checkChanges": [
+    {
+      "at": "2026-12-18T09:43:16.232Z",
+      "reason": "replace AWS's documented example key with plainly fake values, so the export's secret scan does not see a key",
+      "files": [
+        "checks/configd.py changed"
+      ]
+    }
+  ],
+  "guards": [
+    "unchanged-without-folder"
+  ],
+  "evidence": {
+    "state": "verified",
+    "proven": [
+      "config-d"
+    ],
+    "guards": [
+      "unchanged-without-folder"
+    ],
+    "on": {
+      "version": "2.44.3",
+      "commit": "169cf6f336aeafda9408003d49c60b9675fe71ed",
+      "os": "darwin-arm64",
+      "osVersion": "27.3",
+      "date": "2026-12-18"
+    },
+    "record": {
+      "status": "verified",
+      "state": "verified",
+      "ref": "2.44.3",
+      "commit": "169cf6f336aeafda9408003d49c60b9675fe71ed",
+      "content": "fdf226b8ccb337d416663667802a294de2c20ba30abb036aa9dadda058155fe7",
+      "refKind": "tag",
+      "env": {
+        "os": "darwin",
+        "arch": "arm64",
+        "where": "host",
+        "osVersion": "27.3"
+      },
+      "checks": [
+        {
+          "name": "config-d",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "unchanged-without-folder",
+          "role": "guard",
+          "result": "pass"
+        }
+      ],
+      "date": "2026-12-18",
+      "exact": true
+    }
+  },
+  "setup": {
+    "install": "uv venv -q --clear -p /usr/bin/python3 .apex/venv && uv pip install -q -p .apex/venv/bin/python -e .",
+    "hints": [
+      "Python runs from the private environment: .apex/venv/bin/python"
+    ],
+    "test": ".apex/venv/bin/python -m pytest -q"
+  },
+  "hash": "fdf226b8ccb337d416663667802a294de2c20ba30abb036aa9dadda058155fe7",
+  "listing": {
+    "description": "Read profiles and settings from every file in ~/.aws/config.d/ (next to the…, for aws/aws-cli 2.44.3. Community mod by Amit Spitzer. Not reviewed by ModJolt. Runs on macOS. Linux not recorded.",
+    "topics": [
+      "vibe-modding",
+      "modjolt-mod",
+      "aws-cli-mod",
+      "aws-cli",
+      "python",
+      "cli"
+    ]
+  }
+}
