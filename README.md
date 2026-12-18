@@ -3,7 +3,7 @@
 <!-- modjolt:generated start -->
 <img src="images/modjolt-mark.png" alt="ModJolt" width="160">
 
-**Official ModJolt mod.** Not endorsed by Amazon Web Services.
+**Official [ModJolt](https://github.com/modjolt/modjolt) mod.** ModJolt: you describe the feature you want in an app, Claude Code builds it, and ModJolt keeps it working when the app updates. Not endorsed by Amazon Web Services.
 
 ![A terminal: ~/.aws/config.d holds two files, acme and initech; aws configure list-profiles shows their profiles next to default, and aws configure get reads their settings](images/config-d.png)
 
