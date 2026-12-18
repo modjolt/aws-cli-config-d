@@ -67,7 +67,7 @@ Every file in `~/.aws/config.d/` is read as part of `~/.aws/config`, in name ord
 | macOS | Native. | 2026-12-18, on a Mac. Code: AWS CLI 2.44.3, mod tree `68beabaeccb9a29e2e9c88d2ad058e0675263493`. Evidence: `config-d/images/config-d.png` in that tree. Checks: `config-d` and `unchanged-without-folder`. |
 | Linux | The app can run on Linux. | Not recorded. |
 
-No Node.js requirement. Python 3.9 or newer.
+No Node.js requirement. Python 3.9 or newer. The download at the top needs neither Python nor ModJolt.
 
 ## Licence
 
